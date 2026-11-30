@@ -34,30 +34,7 @@ A user-only standalone desktop application (macOS & Windows) and optional web ap
 - **`Feature_Importance`**: Normalized feature importances (%) across models and overall average rank.
 - **`Dataset_and_Config`**: Reproducible summary of preprocessing settings, tool credit, and class counts before/after SMOTE.
 
----
 
-## Deploy & Publish Downloadable Apps on GitHub (For Maintainer)
-
-### 1. Push this `github_app/` folder to a GitHub Repository
-```bash
-cd "github_app"
-git init -b main
-git add .
-git commit -m "Initial commit: AutoAI ML Analyzer standalone desktop & web app"
-git remote add origin https://github.com/<YOUR_USERNAME>/<YOUR_REPO_NAME>.git
-git push -u origin main
-```
-
-### 2. Automatically Build & Publish macOS + Windows Downloadable Apps via GitHub Releases
-This repo includes `.github/workflows/build-release.yml`, which automatically builds standalone **macOS (`.app`)** and **Windows (`.exe`)** zip downloads on GitHub Actions with zero manual packaging:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-Within ~5–8 minutes, GitHub Actions will automatically create **Release `v1.0.0`** with both **`AutoAI-ML-Analyzer-macOS.zip`** and **`AutoAI-ML-Analyzer-Windows.zip`** ready for users to download!  
-*(You can also trigger a build manually anytime from your repo's **Actions → Build & Release Standalone Desktop Apps → Run workflow**.)*
 
 ### 3. Optional: Also Build Locally on macOS
 ```bash
