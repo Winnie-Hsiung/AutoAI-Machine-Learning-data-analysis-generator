@@ -17,9 +17,9 @@ A user-only standalone desktop application (macOS & Windows) and optional web ap
 
 ---
 
-## Webpage Version
+## Web Version
 
-1. Use online version through link: https://autoai-ml-analysis-data-generator.streamlit.app/
+1. Use Web version through link: https://autoai-ml-analysis-data-generator.streamlit.app/
 
 ---
 
