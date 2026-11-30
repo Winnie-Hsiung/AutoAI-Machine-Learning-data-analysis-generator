@@ -1,0 +1,96 @@
+name: Build & Release Standalone Desktop Apps
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional release tag (leave blank to only upload downloadable build artifacts)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform_name: macOS
+          - os: windows-latest
+            platform_name: Windows
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install desktop dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-desktop.txt
+
+      - name: Build standalone app with PyInstaller
+        run: |
+          pyinstaller --noconfirm --clean AutoAI_ML_Analyzer.spec
+
+      - name: Package macOS downloadable .zip
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p release_output
+          ditto -c -k --sequesterRsrc --keepParent "dist/AutoAI ML Analyzer.app" "release_output/AutoAI-ML-Analyzer-macOS.zip"
+
+      - name: Package Windows downloadable .zip
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release_output | Out-Null
+          Compress-Archive -Path "dist/AutoAI ML Analyzer" -DestinationPath "release_output/AutoAI-ML-Analyzer-Windows.zip" -Force
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoAI-ML-Analyzer-${{ matrix.platform_name }}
+          path: release_output/*.zip
+
+  publish-release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all built archives
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
+          name: "AutoAI ML Analyzer ${{ github.event.inputs.release_tag || github.ref_name }}"
+          body: |
+            ## AutoAI 9-Model Machine Learning Analysis Generator
+            **Created by Shih-Yi Winnie Hsiung** · Copyright © 2026 Shih-Yi Winnie Hsiung (MIT License)
+
+            ### Download & Run (No Python or Browser Required)
+            - **macOS**: Download `AutoAI-ML-Analyzer-macOS.zip`, unzip, and open **`AutoAI ML Analyzer.app`** (on first launch, right-click → **Open** if macOS Gatekeeper asks).
+            - **Windows**: Download `AutoAI-ML-Analyzer-Windows.zip`, unzip, and double-click **`AutoAI ML Analyzer.exe`**.
+
+            ### What's Included
+            - 9 tuned machine learning classifiers (XGBoost, Gradient Boosting, Random Forest, LDA, Logistic Regression, Extra Trees, Decision Tree, KNN, SVM)
+            - Tuning training/test CV & final whole-dataset CV Accuracy + ROC-AUC (formatted to 2 decimal places, e.g. `20.45`)
+            - Best hyperparameters table, feature importance plots, and formatted 4-sheet `.xlsx` report export
+          files: artifacts/*.zip
