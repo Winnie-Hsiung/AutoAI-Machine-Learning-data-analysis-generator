@@ -15,6 +15,8 @@ A user-only standalone desktop application (macOS & Windows) and optional web ap
    - **Windows**: `AutoAI-ML-Analyzer-Windows.zip` → extract all → double-click **`AutoAI ML Analyzer.exe`**.
 3. Open or drag-and-drop your Excel/CSV datasheet, click **Run 9-Model ML Analysis**, and click **Export Excel Results (.xlsx)...**.
 
+Optional download link: https://autoai-ml-analysis-data-generator.streamlit.app/
+
 ---
 
 ## Included 9 Machine Learning Models
@@ -34,16 +36,6 @@ A user-only standalone desktop application (macOS & Windows) and optional web ap
 - **`Feature_Importance`**: Normalized feature importances (%) across models and overall average rank.
 - **`Dataset_and_Config`**: Reproducible summary of preprocessing settings, tool credit, and class counts before/after SMOTE.
 
-
-
-### 3. Optional: Also Build Locally on macOS
-```bash
-./build_standalone.sh
-```
-Creates `dist/AutoAI ML Analyzer.app` and `release_output/AutoAI-ML-Analyzer-macOS.zip` ready to drag-and-drop into any GitHub Release.
-
-### 4. Optional: Deploy Browser Web Version (Streamlit Community Cloud)
-Connect this same GitHub repo on [share.streamlit.io](https://share.streamlit.io) with main file `app.py` to also offer a browser web link.
 
 ---
 
