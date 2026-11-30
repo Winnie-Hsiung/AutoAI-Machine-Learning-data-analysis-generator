@@ -5,6 +5,7 @@ Deployable directly to Streamlit Community Cloud from GitHub so users can open
 a web link in any browser, upload their Excel (.xlsx / .xls) or CSV datasheet,
 automatically run 9 tuned ML models with cross-validation, inspect the best
 hyperparameters, and download a formatted .xlsx report (values to 2 decimals).
+Supports English and Traditional Chinese (Taiwan / 繁體中文（台灣）).
 """
 
 from __future__ import annotations
@@ -20,9 +21,20 @@ import pandas as pd
 import streamlit as st
 
 from excel_exporter import dataframe_to_excel_bytes, export_excel_bytes
+from i18n import (
+    SUPPORTED_LANGUAGES,
+    configure_matplotlib_fonts,
+    localize_dataframe,
+    localize_progress_message,
+    model_chart_label,
+    model_description,
+    model_display_name,
+    status_label,
+    t,
+    translate_column_name,
+)
 from ml_engine import (
     ALL_9_MODELS,
-    MODEL_DESCRIPTIONS,
     AnalysisConfig,
     AnalysisOutput,
     create_sample_dataset,
@@ -94,10 +106,11 @@ def _get_demo_excel_bytes() -> bytes:
     return dataframe_to_excel_bytes(_get_demo_df(), sheet_name="Sample_Data")
 
 
-def _format_2dp(df: pd.DataFrame) -> pd.DataFrame:
-    out = df.copy()
+def _format_2dp(df: pd.DataFrame, lang: str) -> pd.DataFrame:
+    out = localize_dataframe(df, lang)
+    runtime_cols = {"Runtime (s)", translate_column_name("Runtime (s)", lang)}
     for col in out.columns:
-        if col.endswith("(%)") or col == "Runtime (s)":
+        if str(col).endswith("(%)") or str(col) in runtime_cols:
             out[col] = out[col].apply(
                 lambda v: f"{float(v):.2f}" if pd.notna(v) else "—"
             )
@@ -111,12 +124,13 @@ def _fig_to_png_bytes(fig) -> bytes:
     return buf.getvalue()
 
 
-def _plot_model_comparison(summary_df: pd.DataFrame):
+def _plot_model_comparison(summary_df: pd.DataFrame, lang: str):
+    configure_matplotlib_fonts(lang)
     ok_df = summary_df[summary_df["Status"] == "OK"].copy()
     if ok_df.empty:
         return None
 
-    models = ok_df["Model"].tolist()
+    models = [model_chart_label(m, lang) for m in ok_df["Model"].tolist()]
     tune_val = ok_df["Tuning Test CV Accuracy (%)"].fillna(0).to_numpy(dtype=float)
     whole_acc = ok_df["Whole Dataset CV Accuracy (%)"].fillna(0).to_numpy(dtype=float)
     whole_auc = ok_df["Whole Dataset CV AUC (%)"].fillna(0).to_numpy(dtype=float)
@@ -125,12 +139,12 @@ def _plot_model_comparison(summary_df: pd.DataFrame):
     width = 0.26
 
     fig, ax = plt.subplots(figsize=(11, 5.2))
-    b1 = ax.bar(x - width, tune_val, width, label="Tuning Test CV Acc (%)", color="#63B3ED")
-    b2 = ax.bar(x, whole_acc, width, label="Whole Dataset CV Acc (%)", color="#1B365D")
-    b3 = ax.bar(x + width, whole_auc, width, label="Whole Dataset CV AUC (%)", color="#2F855A")
+    b1 = ax.bar(x - width, tune_val, width, label=t("chart_legend_tune_val", lang), color="#63B3ED")
+    b2 = ax.bar(x, whole_acc, width, label=t("chart_legend_whole_acc", lang), color="#1B365D")
+    b3 = ax.bar(x + width, whole_auc, width, label=t("chart_legend_whole_auc", lang), color="#2F855A")
 
-    ax.set_ylabel("Score (%)", fontsize=11, fontweight="bold")
-    ax.set_title("9-Model Performance Comparison", fontsize=13, fontweight="bold", pad=12)
+    ax.set_ylabel(t("chart_ylabel_score", lang), fontsize=11, fontweight="bold")
+    ax.set_title(t("chart_comp_title_short", lang), fontsize=13, fontweight="bold", pad=12)
     ax.set_xticks(x)
     ax.set_xticklabels(models, rotation=28, ha="right", fontsize=9.5)
     ax.set_ylim(0, 112)
@@ -156,14 +170,15 @@ def _plot_model_comparison(summary_df: pd.DataFrame):
     return fig
 
 
-def _plot_feature_importance(fi_df: pd.DataFrame, top_n: int = 15):
+def _plot_feature_importance(fi_df: pd.DataFrame, lang: str, top_n: int = 15):
+    configure_matplotlib_fonts(lang)
     if fi_df.empty or "Mean Importance (%)" not in fi_df.columns:
         return None
     top = fi_df.head(top_n).iloc[::-1]
     fig, ax = plt.subplots(figsize=(9, max(4.0, len(top) * 0.34)))
     bars = ax.barh(top["Feature"], top["Mean Importance (%)"], color="#2B6CB0")
-    ax.set_xlabel("Mean Normalized Importance (%)", fontsize=10, fontweight="bold")
-    ax.set_title(f"Top {len(top)} Features (Averaged Across Models)", fontsize=12, fontweight="bold")
+    ax.set_xlabel(t("chart_fi_xlabel", lang), fontsize=10, fontweight="bold")
+    ax.set_title(t("chart_fi_title_short", lang, n=len(top)), fontsize=12, fontweight="bold")
     ax.grid(axis="x", linestyle="--", alpha=0.35)
 
     max_val = float(top["Mean Importance (%)"].max()) if len(top) else 10.0
@@ -183,20 +198,109 @@ def _plot_feature_importance(fi_df: pd.DataFrame, top_n: int = 15):
 
 
 # =============================================================================
+# SIDEBAR: LANGUAGE & ANALYSIS CONTROLS
+# =============================================================================
+with st.sidebar:
+    lang = st.selectbox(
+        "🌐 Language / 語言",
+        options=list(SUPPORTED_LANGUAGES.keys()),
+        format_func=lambda code: SUPPORTED_LANGUAGES[code],
+        key="ui_language",
+    )
+    st.divider()
+
+    st.header(t("st_sidebar_settings", lang))
+
+    auto_run = st.checkbox(
+        t("st_autorun_web", lang),
+        value=False,
+        help=t("st_autorun_web_help", lang),
+    )
+
+    min_samples = st.number_input(
+        t("st_min_samples", lang),
+        min_value=2,
+        max_value=500,
+        value=10,
+        step=1,
+        help=t("st_min_samples_help_web", lang),
+    )
+
+    missing_strategy = st.selectbox(
+        t("st_missing_numeric", lang),
+        options=["drop", "median"],
+        format_func=lambda x: t("missing_drop", lang) if x == "drop" else t("missing_median", lang),
+    )
+
+    test_size = st.slider(
+        t("st_test_size", lang),
+        min_value=0.10,
+        max_value=0.40,
+        value=0.20,
+        step=0.05,
+    )
+
+    use_smote = st.checkbox(
+        t("st_use_smote", lang),
+        value=True,
+        help=t("st_use_smote_help", lang),
+    )
+
+    st.divider()
+    st.subheader(t("st_tuning_subheader_web", lang))
+
+    tuning_mode = st.radio(
+        t("st_tuning_search", lang),
+        options=["fast", "thorough"],
+        format_func=lambda m: t("tuning_fast", lang) if m == "fast" else t("tuning_thorough_full", lang),
+        index=0,
+        help=t("st_tuning_help_web", lang),
+    )
+
+    c_cv1, c_cv2 = st.columns(2)
+    with c_cv1:
+        tuning_cv = st.number_input(t("st_tuning_folds", lang), min_value=2, max_value=10, value=3, step=1)
+        cv_n_splits = st.number_input(t("st_eval_cv_folds", lang), min_value=2, max_value=10, value=4, step=1)
+    with c_cv2:
+        tuning_n_iter = st.number_input(
+            t("st_max_trials", lang),
+            min_value=4,
+            max_value=50,
+            value=10,
+            step=2,
+            disabled=(tuning_mode != "fast"),
+        )
+        cv_n_repeats = st.number_input(t("st_eval_repeats", lang), min_value=1, max_value=10, value=4, step=1)
+
+    xgb_early_stopping = st.checkbox(t("cb_xgb_es", lang), value=True)
+    random_state = st.number_input(t("st_random_seed", lang), min_value=0, max_value=9999, value=16, step=1)
+
+    st.divider()
+    st.caption(t("st_need_template", lang))
+    st.download_button(
+        label=t("st_download_template", lang),
+        data=_get_demo_excel_bytes(),
+        file_name="sample_datasheet_template.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+
+    st.divider()
+    st.caption(t("sidebar_credit", lang))
+
+
+# =============================================================================
 # HEADER
 # =============================================================================
 st.markdown(
-    """
+    f"""
     <div class="hero-box">
-        <h2 style="margin:0; color:#1B365D;">🧬 AutoAI 9-Model Machine Learning Analysis Generator</h2>
+        <h2 style="margin:0; color:#1B365D;">🧬 {t("app_title", lang)}</h2>
         <p style="margin:0.4rem 0 0.2rem 0; color:#334155;">
-            Upload an Excel (<code>.xlsx</code> / <code>.xls</code>) or <code>.csv</code> datasheet to automatically run
-            hyperparameter tuning and cross-validation across 9 ML models, inspect best hyperparameters,
-            and download a formatted Excel report (all metrics to 2 decimal places, e.g. <code>20.45</code>).
+            {t("web_hero_desc", lang)}
         </p>
-        <span class="privacy-pill">🔒 Session-only processing — uploaded files are never saved to disk</span>
+        <span class="privacy-pill">{t("web_privacy_pill", lang)}</span>
         <p style="margin:0.45rem 0 0 0; color:#475569; font-size:0.84rem;">
-            Created by <strong>Shih-Yi Winnie Hsiung</strong> &nbsp;·&nbsp; Copyright © 2026 Shih-Yi Winnie Hsiung &nbsp;·&nbsp; MIT License
+            {t("web_hero_credit", lang)}
         </p>
     </div>
     """,
@@ -205,109 +309,26 @@ st.markdown(
 
 
 # =============================================================================
-# SIDEBAR: ANALYSIS CONTROLS
-# =============================================================================
-with st.sidebar:
-    st.header("Analysis Settings")
-
-    auto_run = st.checkbox(
-        "Auto-run immediately on file upload",
-        value=False,
-        help="Automatically run all selected models as soon as you upload a datasheet.",
-    )
-
-    min_samples = st.number_input(
-        "Min samples per class",
-        min_value=2,
-        max_value=500,
-        value=10,
-        step=1,
-        help="Classes with fewer samples than this threshold are filtered out before modeling.",
-    )
-
-    missing_strategy = st.selectbox(
-        "Missing numeric values",
-        options=["drop", "median"],
-        format_func=lambda x: "Drop rows with NaN" if x == "drop" else "Impute column median",
-    )
-
-    test_size = st.slider(
-        "Holdout test set ratio",
-        min_value=0.10,
-        max_value=0.40,
-        value=0.20,
-        step=0.05,
-    )
-
-    use_smote = st.checkbox(
-        "Apply SMOTE to training set",
-        value=True,
-        help="Balances class sizes on the training split only to avoid data leakage.",
-    )
-
-    st.divider()
-    st.subheader("Tuning & Cross-Validation")
-
-    tuning_mode_label = st.radio(
-        "Hyperparameter search",
-        options=["Fast (RandomizedSearchCV)", "Thorough (Full GridSearchCV)"],
-        index=0,
-        help="Fast is recommended for web browser sessions; Thorough tests every grid combination.",
-    )
-    tuning_mode = "fast" if tuning_mode_label.startswith("Fast") else "thorough"
-
-    c_cv1, c_cv2 = st.columns(2)
-    with c_cv1:
-        tuning_cv = st.number_input("Tuning folds", min_value=2, max_value=10, value=3, step=1)
-        cv_n_splits = st.number_input("Eval CV folds", min_value=2, max_value=10, value=4, step=1)
-    with c_cv2:
-        tuning_n_iter = st.number_input(
-            "Max trials",
-            min_value=4,
-            max_value=50,
-            value=10,
-            step=2,
-            disabled=(tuning_mode != "fast"),
-        )
-        cv_n_repeats = st.number_input("Eval repeats", min_value=1, max_value=10, value=4, step=1)
-
-    xgb_early_stopping = st.checkbox("XGBoost early stopping refinement", value=True)
-    random_state = st.number_input("Random seed", min_value=0, max_value=9999, value=16, step=1)
-
-    st.divider()
-    st.caption("Need a quick template?")
-    st.download_button(
-        label="📄 Download Sample Excel Template",
-        data=_get_demo_excel_bytes(),
-        file_name="sample_datasheet_template.xlsx",
-        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
-
-    st.divider()
-    st.caption("Created by **Shih-Yi Winnie Hsiung**  \n© 2026 Shih-Yi Winnie Hsiung · MIT License")
-
-
-# =============================================================================
 # STEP 1: UPLOAD DATASHEET (MAIN PANEL)
 # =============================================================================
-st.subheader("1. Upload Your Datasheet")
+st.subheader(t("st_step1_upload", lang))
 up_col, demo_col = st.columns([3, 1])
 
 with up_col:
     uploaded_file = st.file_uploader(
-        "Drag and drop an Excel (.xlsx, .xls) or CSV (.csv) file here",
+        t("st_drag_drop_label", lang),
         type=["xlsx", "xls", "csv"],
         label_visibility="collapsed",
     )
 
 with demo_col:
     st.write("")
-    if st.button("✨ Try Sample Datasheet", use_container_width=True):
+    if st.button(t("st_try_sample", lang), use_container_width=True):
         st.session_state["use_demo_data"] = True
         st.session_state.pop("analysis_output", None)
         st.session_state.pop("excel_bytes", None)
     if st.session_state.get("use_demo_data") and uploaded_file is None:
-        if st.button("Clear Sample", use_container_width=True):
+        if st.button(t("st_clear_sample", lang), use_container_width=True):
             st.session_state["use_demo_data"] = False
             st.session_state.pop("analysis_output", None)
             st.session_state.pop("excel_bytes", None)
@@ -324,26 +345,28 @@ if uploaded_file is not None:
     if Path(source_name).suffix.lower() in {".xlsx", ".xls"}:
         sheets = _read_excel_sheets(raw_bytes)
         if len(sheets) > 1:
-            selected_sheet = st.selectbox("Select Excel sheet to analyze", options=sheets, index=0)
+            selected_sheet = st.selectbox(t("st_select_excel_sheet", lang), options=sheets, index=0)
         else:
             selected_sheet = sheets[0]
     try:
         df = _load_file_bytes(raw_bytes, source_name, selected_sheet)
     except Exception as exc:
-        st.error(f"Could not read uploaded file: {exc}")
+        st.error(t("st_err_read_upload", lang, err=exc))
         st.stop()
 elif st.session_state.get("use_demo_data"):
     df = _get_demo_df()
     source_name = "sample_datasheet.xlsx"
 
 if df is None:
-    st.info(
-        "Upload an **Excel** or **CSV** file above — or click **✨ Try Sample Datasheet** to explore a live demo."
-    )
-    with st.expander("View the 9 Machine Learning Models Included", expanded=True):
+    st.info(t("st_info_upload_web", lang))
+    with st.expander(t("st_exp_models_web", lang), expanded=True):
         info_df = pd.DataFrame(
             [
-                {"#": i + 1, "Model": m, "Description": MODEL_DESCRIPTIONS[m]}
+                {
+                    "#": i + 1,
+                    translate_column_name("Model", lang): model_display_name(m, lang),
+                    t("st_col_description", lang): model_description(m, lang),
+                }
                 for i, m in enumerate(ALL_9_MODELS)
             ]
         )
@@ -354,17 +377,15 @@ if df is None:
 # =============================================================================
 # STEP 2: DATA PREVIEW & COLUMN SELECTION
 # =============================================================================
-st.subheader(
-    f"2. Configure Columns & Models — `{source_name}`"
-    + (f" (Sheet: `{selected_sheet}`)" if selected_sheet else "")
-)
+sheet_suffix = t("st_sheet_suffix", lang, sheet=selected_sheet) if selected_sheet else ""
+st.subheader(t("st_step2_config", lang, name=source_name) + sheet_suffix)
 
 m1, m2, m3 = st.columns(3)
-m1.metric("Rows", f"{len(df):,}")
-m2.metric("Columns", f"{len(df.columns):,}")
-m3.metric("Missing Cells", f"{int(df.isna().sum().sum()):,}")
+m1.metric(t("st_metric_rows", lang), f"{len(df):,}")
+m2.metric(t("st_metric_cols", lang), f"{len(df.columns):,}")
+m3.metric(t("st_metric_missing", lang), f"{int(df.isna().sum().sum()):,}")
 
-with st.expander("Preview first 10 rows", expanded=False):
+with st.expander(t("st_preview_10", lang), expanded=False):
     st.dataframe(df.head(10), use_container_width=True)
 
 default_target, default_features, all_numeric = detect_default_columns(df)
@@ -373,13 +394,13 @@ all_cols = list(df.columns)
 col_t, col_f = st.columns([1, 2])
 with col_t:
     target_idx = all_cols.index(default_target) if default_target in all_cols else 0
-    target_col = st.selectbox("Target column (class label)", options=all_cols, index=target_idx)
+    target_col = st.selectbox(t("st_target_col_web", lang), options=all_cols, index=target_idx)
 
 with col_f:
     available_features = [c for c in all_numeric if c != target_col]
     valid_defaults = [c for c in default_features if c in available_features]
     feature_cols = st.multiselect(
-        f"Numeric feature columns ({len(available_features)} detected)",
+        t("st_features_web", lang, n=len(available_features)),
         options=available_features,
         default=valid_defaults,
     )
@@ -387,15 +408,12 @@ with col_f:
 # Cloud-friendly row cap notice for large uploads
 max_rows: Optional[int] = None
 if len(df) > 5000:
-    st.warning(
-        f"Large datasheet detected (**{len(df):,} rows**). On web hosting, stratified subsampling "
-        "is recommended so all 9 tuned models complete smoothly without timing out."
-    )
-    cap_on = st.checkbox("Use stratified subsample cap (recommended for >5,000 rows)", value=True)
+    st.warning(t("st_large_warn_web", lang, rows=len(df)))
+    cap_on = st.checkbox(t("st_cap_cb_web", lang), value=True)
     if cap_on:
         max_rows = int(
             st.number_input(
-                "Max rows (stratified sample)",
+                t("st_max_rows", lang),
                 min_value=500,
                 max_value=len(df),
                 value=min(3000, len(df)),
@@ -407,14 +425,22 @@ target_counts = df[target_col].dropna().astype(str).str.strip().value_counts()
 valid_class_count = int((target_counts >= min_samples).sum())
 kept_rows_est = int(target_counts[target_counts >= min_samples].sum())
 st.caption(
-    f"Target `{target_col}`: **{len(target_counts)}** total classes → "
-    f"**{valid_class_count}** classes with ≥ {min_samples} samples (~{kept_rows_est:,} rows retained)."
+    t(
+        "st_class_caption",
+        lang,
+        target=target_col,
+        total=len(target_counts),
+        valid=valid_class_count,
+        min_s=min_samples,
+        kept=kept_rows_est,
+    )
 )
 
 selected_models = st.multiselect(
-    "Machine Learning Models (all 9 selected by default)",
+    t("st_select_models_web", lang),
     options=ALL_9_MODELS,
     default=list(ALL_9_MODELS),
+    format_func=lambda m: model_display_name(m, lang),
 )
 
 
@@ -422,7 +448,7 @@ selected_models = st.multiselect(
 # STEP 3: RUN ANALYSIS
 # =============================================================================
 dataset_sig = f"{source_name}|{selected_sheet}|{len(df)}|{target_col}|{len(feature_cols)}"
-run_clicked = st.button("🚀 Run 9-Model ML Analysis", type="primary", use_container_width=True)
+run_clicked = st.button(t("st_btn_run", lang), type="primary", use_container_width=True)
 should_autorun = (
     auto_run
     and st.session_state.get("last_autorun_sig") != dataset_sig
@@ -433,16 +459,13 @@ should_autorun = (
 
 if run_clicked or should_autorun:
     if len(feature_cols) == 0:
-        st.error("Please select at least one numeric feature column.")
+        st.error(t("st_err_no_features", lang))
         st.stop()
     if len(selected_models) == 0:
-        st.error("Please select at least one model.")
+        st.error(t("st_err_no_models", lang))
         st.stop()
     if valid_class_count < 2:
-        st.error(
-            f"Target '{target_col}' has fewer than 2 classes with ≥ {min_samples} samples. "
-            "Lower 'Min samples per class' in the sidebar or pick another target column."
-        )
+        st.error(t("st_err_few_classes_web", lang, target=target_col, min_s=min_samples))
         st.stop()
 
     st.session_state["last_autorun_sig"] = dataset_sig
@@ -465,24 +488,26 @@ if run_clicked or should_autorun:
         xgb_early_stopping=bool(xgb_early_stopping),
     )
 
-    progress_bar = st.progress(0.0, text="Preparing dataset...")
+    progress_bar = st.progress(0.0, text=t("st_progress_preparing", lang))
     status_box = st.empty()
     logs: list[str] = []
 
     def _on_progress(done: int, total: int, model_name: str, msg: str):
-        progress_bar.progress(min(1.0, done / max(total, 1)), text=f"[{done}/{total}] {msg}")
-        logs.append(f"• {msg}")
+        loc_msg = localize_progress_message(model_name, msg, lang)
+        progress_bar.progress(min(1.0, done / max(total, 1)), text=f"[{done}/{total}] {loc_msg}")
+        logs.append(f"• {loc_msg}")
         status_box.markdown("\n".join(logs[-6:]))
 
     try:
         output = run_ml_analysis(df, config, progress_callback=_on_progress)
-        excel_bytes = export_excel_bytes(output, source_filename=source_name)
+        excel_bytes = export_excel_bytes(output, source_filename=source_name, lang=lang)
         st.session_state["analysis_output"] = output
         st.session_state["excel_bytes"] = excel_bytes
+        st.session_state["excel_lang"] = lang
         st.session_state["result_source_name"] = source_name
-        progress_bar.progress(1.0, text="✅ Analysis complete!")
+        progress_bar.progress(1.0, text=t("st_progress_done_web", lang))
     except Exception as exc:
-        st.error(f"Analysis failed: {exc}")
+        st.error(t("st_err_analysis_failed", lang, err=exc))
         st.stop()
 
 
@@ -490,12 +515,18 @@ if run_clicked or should_autorun:
 # STEP 4: RESULTS DASHBOARD & EXCEL DOWNLOAD
 # =============================================================================
 output: Optional[AnalysisOutput] = st.session_state.get("analysis_output")
-excel_bytes: Optional[bytes] = st.session_state.get("excel_bytes")
 result_source: str = st.session_state.get("result_source_name", source_name)
 
-if output is not None and excel_bytes is not None:
+if output is not None:
+    if st.session_state.get("excel_lang") != lang or st.session_state.get("excel_bytes") is None:
+        st.session_state["excel_bytes"] = export_excel_bytes(
+            output, source_filename=result_source, lang=lang
+        )
+        st.session_state["excel_lang"] = lang
+    excel_bytes: bytes = st.session_state["excel_bytes"]
+
     st.divider()
-    st.subheader("3. Analysis Results & Excel Download")
+    st.subheader(t("st_header_results_web", lang))
 
     ok_rows = output.summary_df[output.summary_df["Status"] == "OK"]
     meta = output.metadata
@@ -503,24 +534,24 @@ if output is not None and excel_bytes is not None:
     k1, k2, k3, k4 = st.columns(4)
     if not ok_rows.empty:
         top_row = ok_rows.iloc[0]
-        k1.metric("Top Model", str(top_row["Model"]))
+        k1.metric(t("kpi_top_model", lang), model_display_name(str(top_row["Model"]), lang))
         acc_val = top_row["Whole Dataset CV Accuracy (%)"]
         auc_val = top_row["Whole Dataset CV AUC (%)"]
-        k2.metric("Best Whole-Dataset CV Acc", f"{acc_val:.2f}%" if pd.notna(acc_val) else "—")
-        k3.metric("Best Whole-Dataset CV AUC", f"{auc_val:.2f}%" if pd.notna(auc_val) else "—")
+        k2.metric(t("kpi_best_acc_short", lang), f"{acc_val:.2f}%" if pd.notna(acc_val) else "—")
+        k3.metric(t("kpi_best_auc", lang), f"{auc_val:.2f}%" if pd.notna(auc_val) else "—")
     else:
-        k1.metric("Top Model", "None")
-        k2.metric("Best Whole-Dataset CV Acc", "—")
-        k3.metric("Best Whole-Dataset CV AUC", "—")
+        k1.metric(t("kpi_top_model", lang), t("value_none", lang))
+        k2.metric(t("kpi_best_acc_short", lang), "—")
+        k3.metric(t("kpi_best_auc", lang), "—")
 
-    k4.metric("Samples / Classes", f"{meta['rows_after_class_filtering']:,} / {meta['n_classes']}")
+    k4.metric(t("kpi_samples_classes", lang), f"{meta['rows_after_class_filtering']:,} / {meta['n_classes']}")
 
     safe_stem = Path(result_source).stem.replace(" ", "_")[:45]
     safe_target = str(meta["target_column"]).replace(" ", "_")
     dl_name = f"ML_Results_{safe_stem}_{safe_target}_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
 
     st.download_button(
-        label="⬇️ Download Full Excel Results Sheet (.xlsx)",
+        label=t("st_btn_download_excel", lang),
         data=excel_bytes,
         file_name=dl_name,
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -529,78 +560,75 @@ if output is not None and excel_bytes is not None:
 
     tab_sum, tab_chart, tab_hp, tab_fi = st.tabs(
         [
-            "📋 Summary Results",
-            "📈 Performance Chart",
-            "⚙️ Best Hyperparameters",
-            "🔍 Feature Importance & Classes",
+            t("st_tab_summary_web", lang),
+            t("st_tab_chart_web", lang),
+            t("st_tab_hp", lang),
+            t("st_tab_fi_web", lang),
         ]
     )
 
     with tab_sum:
-        st.caption(
-            "All values are percentages rounded to 2 decimal places (e.g., `20.45`), including "
-            "Tuning Training & Test CV results in the training set, Holdout Test metrics, and "
-            "Final Whole-Dataset CV Accuracy & ROC-AUC."
-        )
-        st.dataframe(_format_2dp(output.summary_df), use_container_width=True, hide_index=True)
+        st.caption(t("st_summary_caption", lang))
+        st.dataframe(_format_2dp(output.summary_df, lang), use_container_width=True, hide_index=True)
 
     with tab_chart:
-        fig = _plot_model_comparison(output.summary_df)
+        fig = _plot_model_comparison(output.summary_df, lang)
         if fig is not None:
             png_bytes = _fig_to_png_bytes(fig)
             st.pyplot(fig)
             plt.close(fig)
             st.download_button(
-                label="🖼️ Download Comparison Chart (.png)",
+                label=t("st_btn_download_comp_png", lang),
                 data=png_bytes,
                 file_name=f"ML_Comparison_{safe_target}.png",
                 mime="image/png",
             )
         else:
-            st.info("No successful model results to chart.")
+            st.info(t("st_no_chart_data", lang))
 
     with tab_hp:
-        st.markdown("#### Best Hyperparameters Found During Training")
-        hp_disp = output.hyperparams_df.copy()
-        if "Tuning Best CV Accuracy (%)" in hp_disp.columns:
-            hp_disp["Tuning Best CV Accuracy (%)"] = hp_disp[
-                "Tuning Best CV Accuracy (%)"
-            ].apply(lambda v: f"{float(v):.2f}" if pd.notna(v) else "—")
-        st.dataframe(hp_disp, use_container_width=True, hide_index=True)
+        st.markdown(f"#### {t('st_hp_header', lang)}")
+        st.dataframe(_format_2dp(output.hyperparams_df, lang), use_container_width=True, hide_index=True)
 
-        st.markdown("#### Per-Model Details")
+        st.markdown(f"#### {t('st_hp_per_model_web', lang)}")
         for r in output.results:
-            with st.expander(f"{r.model_name} — {r.status} ({r.elapsed_seconds:.2f}s)"):
+            disp_m = model_display_name(r.model_name, lang)
+            disp_st = status_label(r.status, lang)
+            with st.expander(f"{disp_m} — {disp_st} ({r.elapsed_seconds:.2f}s)"):
                 if r.status == "OK":
-                    st.markdown(f"**Best Hyperparameters:** `{r.best_params_str}`")
-                    st.markdown(f"**Method:** {r.notes}")
+                    st.markdown(t("st_best_hp_bold", lang, params=r.best_params_str))
+                    st.markdown(t("st_method_bold", lang, method=r.notes))
                     st.json(r.best_params)
                 else:
                     st.error(r.error_message)
 
     with tab_fi:
-        fig_fi = _plot_feature_importance(output.feature_importance_df, top_n=15)
+        fig_fi = _plot_feature_importance(output.feature_importance_df, lang, top_n=15)
         if fig_fi is not None:
             fi_png = _fig_to_png_bytes(fig_fi)
             st.pyplot(fig_fi)
             plt.close(fig_fi)
             st.download_button(
-                label="🖼️ Download Feature Importance Chart (.png)",
+                label=t("st_btn_download_fi_png", lang),
                 data=fi_png,
                 file_name=f"Feature_Importance_{safe_target}.png",
                 mime="image/png",
             )
 
-        st.markdown("#### Normalized Feature Importance Table (%)")
-        st.dataframe(_format_2dp(output.feature_importance_df), use_container_width=True, hide_index=True)
+        st.markdown(f"#### {t('st_fi_table_web', lang)}")
+        st.dataframe(_format_2dp(output.feature_importance_df, lang), use_container_width=True, hide_index=True)
 
-        st.markdown("#### Class Distribution (Before & After SMOTE)")
+        st.markdown(f"#### {t('st_class_dist_header', lang)}")
+        col_cls = translate_column_name("Class", lang)
+        col_whole = translate_column_name("Whole Dataset Count", lang)
+        col_before = translate_column_name("Train Before SMOTE", lang)
+        col_after = translate_column_name("Train After SMOTE", lang)
         cls_rows = [
             {
-                "Class": cls_name,
-                "Whole Dataset Count": meta["class_counts_filtered"].get(cls_name, 0),
-                "Train Before SMOTE": meta["train_counts_before_smote"].get(cls_name, 0),
-                "Train After SMOTE": meta["train_counts_after_smote"].get(cls_name, 0),
+                col_cls: cls_name,
+                col_whole: meta["class_counts_filtered"].get(cls_name, 0),
+                col_before: meta["train_counts_before_smote"].get(cls_name, 0),
+                col_after: meta["train_counts_after_smote"].get(cls_name, 0),
             }
             for cls_name in meta["classes"]
         ]

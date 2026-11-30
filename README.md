@@ -23,6 +23,13 @@ A user-only standalone desktop application (macOS & Windows) and optional web ap
 
 ---
 
+## Language Support (多語言支援)
+
+- Supports **English** (default on startup) and **Traditional Chinese (Taiwan) / 繁體中文（台灣）** across the desktop app, web app, charts, and 4-sheet `.xlsx` report exports.
+- Switch languages anytime using the **🌐 Language / 語言** selector in the desktop header or web sidebar.
+
+---
+
 ## Included 9 Machine Learning Models
 1. **XGBoost** (`XGBClassifier`)
 2. **Gradient Boosting** (`GradientBoostingClassifier`)

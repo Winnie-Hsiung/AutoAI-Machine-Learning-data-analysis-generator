@@ -115,8 +115,8 @@ if IS_MAC:
         info_plist={
             "CFBundleName": APP_NAME,
             "CFBundleDisplayName": APP_NAME,
-            "CFBundleShortVersionString": "1.0.0",
-            "CFBundleVersion": "1.0.0",
+            "CFBundleShortVersionString": "1.0.2",
+            "CFBundleVersion": "1.0.2",
             "NSHumanReadableCopyright": "Copyright © 2026 Shih-Yi Winnie Hsiung. MIT License.",
             "NSHighResolutionCapable": True,
         },
