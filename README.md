@@ -15,7 +15,11 @@ A user-only standalone desktop application (macOS & Windows) and optional web ap
    - **Windows**: `AutoAI-ML-Analyzer-Windows.zip` → extract all → double-click **`AutoAI ML Analyzer.exe`**.
 3. Open or drag-and-drop your Excel/CSV datasheet, click **Run 9-Model ML Analysis**, and click **Export Excel Results (.xlsx)...**.
 
-Optional download link: https://autoai-ml-analysis-data-generator.streamlit.app/
+---
+
+## Webpage Version
+
+1. Use online version through link: https://autoai-ml-analysis-data-generator.streamlit.app/
 
 ---
 
