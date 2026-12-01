@@ -9,8 +9,10 @@ A user-only standalone desktop application (macOS & Windows) and optional web ap
 <img width="1374" height="891" alt="Screenshot 2026-12-01 at 9 53 45 AM" src="https://github.com/user-attachments/assets/65fed985-7519-4203-8061-302c51e66a80" />
 User Interface of AutoAI 9-Model Machine Learning Analysis Generator
 
+
 <img width="1375" height="896" alt="Screenshot 2026-12-01 at 9 54 10 AM" src="https://github.com/user-attachments/assets/18d1d6d1-eca0-43fd-9600-25399ea4e9b4" />
 Model Comparison
+
 
 <img width="1380" height="891" alt="Screenshot 2026-12-01 at 9 54 22 AM" src="https://github.com/user-attachments/assets/6296b1da-83ca-42f6-acb9-1d93d06e1479" />
 Feature Importance
