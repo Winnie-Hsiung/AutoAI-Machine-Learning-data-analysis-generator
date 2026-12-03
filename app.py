@@ -285,6 +285,7 @@ with st.sidebar:
     )
 
     st.divider()
+    st.caption(t("citation_markdown", lang))
     st.caption(t("sidebar_credit", lang))
 
 
@@ -299,6 +300,9 @@ st.markdown(
             {t("web_hero_desc", lang)}
         </p>
         <span class="privacy-pill">{t("web_privacy_pill", lang)}</span>
+        <p style="margin:0.55rem 0 0 0; padding:0.45rem 0.7rem; background:#FFFFFF; border-left:3px solid #1B365D; border-radius:6px; color:#1E293B; font-size:0.83rem;">
+            📚 {t("citation_html", lang)}
+        </p>
         <p style="margin:0.45rem 0 0 0; color:#475569; font-size:0.84rem;">
             {t("web_hero_credit", lang)}
         </p>

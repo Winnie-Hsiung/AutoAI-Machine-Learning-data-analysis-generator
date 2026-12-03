@@ -90,9 +90,14 @@ jobs:
             - **Windows**: Download `AutoAI-ML-Analyzer-Windows.zip`, unzip, and double-click **`AutoAI ML Analyzer.exe`**.
 
             ### What's Included
-            - **Bilingual UI & Reports (v1.0.2)**: Switch seamlessly between **English** (default on startup) and **Traditional Chinese (Taiwan) / 繁體中文（台灣）**, including localized UI, charts, and 4-sheet `.xlsx` exports
-            - **Improved Desktop Layout (v1.0.2)**: Clean card-aligned section headers and consistent light theme across macOS Light/Dark Mode and Windows
+            - **Method Citation Included (v1.0.3)**: Added publication reference (Hsiung et al., 2023, *Carbohydrate Polymers*, 322, 121338) in the desktop app, web app, README, and exported `.xlsx` reports
+            - **Bilingual UI & Reports**: Switch seamlessly between **English** (default on startup) and **Traditional Chinese (Taiwan) / 繁體中文（台灣）**, including localized UI, charts, and 4-sheet `.xlsx` exports
+            - **Improved Desktop Layout**: Clean card-aligned section headers and consistent light theme across macOS Light/Dark Mode and Windows
             - 9 tuned machine learning classifiers (XGBoost, Gradient Boosting, Random Forest, LDA, Logistic Regression, Extra Trees, Decision Tree, KNN, SVM)
             - Tuning training/test CV & final whole-dataset CV Accuracy + ROC-AUC (formatted to 2 decimal places, e.g. `20.45`)
             - Best hyperparameters table, feature importance plots, and formatted 4-sheet `.xlsx` report export
+            ### Citation
+            The machine learning models originate from the method in:
+            > Hsiung, S.Y., Deng, S.X., Li, J., Huang, S.Y., Liaw, C.K., Huang, S.Y., Wang, C.C. and Hsieh, Y.S., 2023. Machine learning-based monosaccharide profiling for tissue-specific classification of *Wolfiporia extensa* samples. *Carbohydrate Polymers*, 322, p.121338.
+
           files: artifacts/*.zip

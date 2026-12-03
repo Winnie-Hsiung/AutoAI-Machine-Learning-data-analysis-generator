@@ -484,7 +484,18 @@ class AutoAIMLDesktopWindow(QMainWindow):
         splitter.setSizes([400, 980])
         root_layout.addWidget(splitter, stretch=1)
 
-        # Footer copyright bar
+        # Method citation & footer copyright bar
+        self.citation_lbl = QLabel()
+        self.citation_lbl.setWordWrap(True)
+        self.citation_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.citation_lbl.setTextFormat(Qt.TextFormat.RichText)
+        self.citation_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.citation_lbl.setStyleSheet(
+            "color: #334155; font-size: 11px; background-color: #EDF2F7; "
+            "border: 1px solid #DCE4F0; border-radius: 6px; padding: 5px 10px;"
+        )
+        root_layout.addWidget(self.citation_lbl)
+
         self.footer_lbl = QLabel()
         self.footer_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.footer_lbl.setStyleSheet("color: #64748B; font-size: 11px; padding-top: 2px; background: transparent;")
@@ -824,6 +835,7 @@ class AutoAIMLDesktopWindow(QMainWindow):
         self.title_lbl.setText(self._t("app_title"))
         self.sub_lbl.setText(self._t("desktop_subtitle"))
         self.credit_lbl.setText(self._t("desktop_credit"))
+        self.citation_lbl.setText(self._t("citation_html"))
         self.footer_lbl.setText(self._t("desktop_footer"))
 
         # Sidebar groups

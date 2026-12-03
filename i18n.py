@@ -21,6 +21,13 @@ SUPPORTED_LANGUAGES: Dict[str, str] = {
 
 DEFAULT_LANGUAGE = "en"
 
+METHOD_CITATION = (
+    "Hsiung, S.Y., Deng, S.X., Li, J., Huang, S.Y., Liaw, C.K., Huang, S.Y., "
+    "Wang, C.C. and Hsieh, Y.S., 2023. Machine learning-based monosaccharide "
+    "profiling for tissue-specific classification of Wolfiporia extensa samples. "
+    "Carbohydrate Polymers, 322, p.121338."
+)
+
 # =============================================================================
 # MODEL DISPLAY NAMES, DESCRIPTIONS & ORIGINS
 # =============================================================================
@@ -217,6 +224,26 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         ),
         "desktop_credit": "Created by Shih-Yi Winnie Hsiung  |  © 2026 Shih-Yi Winnie Hsiung (MIT License)",
         "desktop_footer": "Created by Shih-Yi Winnie Hsiung  •  Copyright © 2026 Shih-Yi Winnie Hsiung  •  Licensed under the MIT License",
+        "citation_notice": (
+            "Method Reference (models originate from): Hsiung, S.Y., Deng, S.X., Li, J., Huang, S.Y., "
+            "Liaw, C.K., Huang, S.Y., Wang, C.C. and Hsieh, Y.S., 2023. Machine learning-based "
+            "monosaccharide profiling for tissue-specific classification of Wolfiporia extensa samples. "
+            "Carbohydrate Polymers, 322, p.121338."
+        ),
+        "citation_html": (
+            "<strong>Method Reference:</strong> The models originate from the method in "
+            "Hsiung, S.Y., Deng, S.X., Li, J., Huang, S.Y., Liaw, C.K., Huang, S.Y., "
+            "Wang, C.C. and Hsieh, Y.S., 2023. Machine learning-based monosaccharide profiling "
+            "for tissue-specific classification of <em>Wolfiporia extensa</em> samples. "
+            "<em>Carbohydrate Polymers</em>, 322, p.121338."
+        ),
+        "citation_markdown": (
+            "**📚 Method Reference / Citation:** The models originate from the method in "
+            "Hsiung, S.Y., Deng, S.X., Li, J., Huang, S.Y., Liaw, C.K., Huang, S.Y., "
+            "Wang, C.C. and Hsieh, Y.S., 2023. Machine learning-based monosaccharide profiling "
+            "for tissue-specific classification of *Wolfiporia extensa* samples. "
+            "*Carbohydrate Polymers*, 322, p.121338."
+        ),
         "web_caption_local": (
             "Upload an Excel (.xlsx / .xls) or CSV datasheet to automatically run hyperparameter tuning, "
             "training-set cross-validation, and whole-dataset Accuracy & ROC-AUC cross-validation across "
@@ -496,6 +523,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "xl_cfg_class_dist": "Class Distribution",
         "xl_cfg_creator": "Tool Creator",
         "xl_cfg_copyright": "Copyright & License",
+        "xl_cfg_citation": "Method Reference / Citation",
         "xl_cfg_source": "Source File",
         "xl_cfg_timestamp": "Generated Timestamp",
         "xl_cfg_target": "Target Column",
@@ -538,6 +566,26 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         ),
         "desktop_credit": "開發者：Shih-Yi Winnie Hsiung  |  © 2026 Shih-Yi Winnie Hsiung (MIT 授權條款)",
         "desktop_footer": "開發者：Shih-Yi Winnie Hsiung  •  Copyright © 2026 Shih-Yi Winnie Hsiung  •  採用 MIT 授權條款",
+        "citation_notice": (
+            "方法來源與引用文獻（本工具模型源自此篇論文之方法）：Hsiung, S.Y., Deng, S.X., Li, J., Huang, S.Y., "
+            "Liaw, C.K., Huang, S.Y., Wang, C.C. and Hsieh, Y.S., 2023. Machine learning-based "
+            "monosaccharide profiling for tissue-specific classification of Wolfiporia extensa samples. "
+            "Carbohydrate Polymers, 322, p.121338."
+        ),
+        "citation_html": (
+            "<strong>方法來源與引用文獻：</strong>本工具之機器學習模型源自此篇論文之方法 — "
+            "Hsiung, S.Y., Deng, S.X., Li, J., Huang, S.Y., Liaw, C.K., Huang, S.Y., "
+            "Wang, C.C. and Hsieh, Y.S., 2023. Machine learning-based monosaccharide profiling "
+            "for tissue-specific classification of <em>Wolfiporia extensa</em> samples. "
+            "<em>Carbohydrate Polymers</em>, 322, p.121338."
+        ),
+        "citation_markdown": (
+            "**📚 方法來源與引用文獻：**本工具之機器學習模型源自此篇論文之方法 — "
+            "Hsiung, S.Y., Deng, S.X., Li, J., Huang, S.Y., Liaw, C.K., Huang, S.Y., "
+            "Wang, C.C. and Hsieh, Y.S., 2023. Machine learning-based monosaccharide profiling "
+            "for tissue-specific classification of *Wolfiporia extensa* samples. "
+            "*Carbohydrate Polymers*, 322, p.121338."
+        ),
         "web_caption_local": (
             "上傳 Excel (.xlsx / .xls) 或 CSV 資料表，自動對 9 種機器學習模型執行超參數調校、"
             "訓練集交叉驗證，以及全資料集準確率與 ROC-AUC 交叉驗證 — 所有數值四捨五入至小數點後兩位（例如 20.45），並支援即時匯出 Excel 報告。  \n"
@@ -813,6 +861,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
         "xl_cfg_class_dist": "類別樣本分布",
         "xl_cfg_creator": "工具開發者",
         "xl_cfg_copyright": "版權與授權",
+        "xl_cfg_citation": "方法來源與引用文獻",
         "xl_cfg_source": "來源檔案",
         "xl_cfg_timestamp": "報告產生時間",
         "xl_cfg_target": "目標欄位",

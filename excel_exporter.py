@@ -20,6 +20,7 @@ from openpyxl.utils import get_column_letter
 
 from i18n import (
     DEFAULT_LANGUAGE,
+    METHOD_CITATION,
     display_width,
     localize_dataframe,
     localize_smote_note,
@@ -326,6 +327,7 @@ def build_excel_workbook(
     config_rows = [
         (t("xl_cfg_creator", code), "Shih-Yi Winnie Hsiung"),
         (t("xl_cfg_copyright", code), "Copyright © 2026 Shih-Yi Winnie Hsiung (MIT License)"),
+        (t("xl_cfg_citation", code), METHOD_CITATION),
         (t("xl_cfg_source", code), source_label),
         (t("xl_cfg_timestamp", code), timestamp),
         (t("xl_cfg_target", code), meta.get("target_column")),
@@ -360,6 +362,8 @@ def build_excel_workbook(
     next_row = _write_dataframe_table(
         ws_cfg, cfg_df, start_row=3, fonts=fonts, wrap_columns={value_col}, status_col_name=status_col
     )
+    # Give the wrapped paper citation row extra vertical room
+    ws_cfg.row_dimensions[6].height = 48
 
     # Class distribution table
     ws_cfg.cell(row=next_row, column=1, value=t("xl_cfg_class_dist", code)).font = fonts["section"]

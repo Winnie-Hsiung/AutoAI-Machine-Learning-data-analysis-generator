@@ -65,6 +65,14 @@ Feature Importance
 
 ---
 
+## Citation
+
+The machine learning models and methodology in this application originate from the following publication:
+
+> Hsiung, S.Y., Deng, S.X., Li, J., Huang, S.Y., Liaw, C.K., Huang, S.Y., Wang, C.C. and Hsieh, Y.S., 2023. Machine learning-based monosaccharide profiling for tissue-specific classification of *Wolfiporia extensa* samples. *Carbohydrate Polymers*, 322, p.121338.
+
+---
+
 ## Author, Copyright & License
 
 - **Creator:** Shih-Yi Winnie Hsiung
